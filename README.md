@@ -1,5 +1,7 @@
 # LLM gateway: one abusive customer cannot hurt the others
 
+*Built with Claude, Anthropic's AI assistant, which wrote the code, the tests and this README.*
+
 With one client hammering the gateway at about 560 requests a second, paying customers still had every request served, and their p95 latency stayed under 190 ms.
 
 | | result in each of three runs |
@@ -40,9 +42,9 @@ request -> API key -> early check: already over a limit? -> 429 or 403, no provi
 - [upstream.py](gateway/upstream.py): retries, circuit breaker, queue, failover
 - [app.py](gateway/app.py): HTTP endpoints and Prometheus metrics at `/metrics`
 
-## Two problems I found and fixed
+## Two problems found and fixed
 
-**The gateway collapsed while the providers sat idle.** In the first load test only 53% of Pro requests were served with no abuser at all, and p95 latency was 5.3 seconds. Profiling showed about 10,500 failed module lookups in 8 seconds: `httpcore` tries to import `sniffio` on each request, and it was not installed. I made three changes together: installed `sniffio`, sized the connection pool to match the queue, and put token-count calls inside the same queue. The table above is the result. I did not measure each change alone, so the profile points to `sniffio` as the main cause but does not prove its share.
+**The gateway collapsed while the providers sat idle.** In the first load test only 53% of Pro requests were served with no abuser at all, and p95 latency was 5.3 seconds. Profiling showed about 10,500 failed module lookups in 8 seconds: `httpcore` tries to import `sniffio` on each request, and it was not installed. Three changes were made together: installed `sniffio`, sized the connection pool to match the queue, and put token-count calls inside the same queue. The table above is the result. Each change was not measured alone, so the profile points to `sniffio` as the main cause but does not prove its share.
 
 **The textbook token bucket breaks its own limit.** A bucket that holds a full minute's allowance and also refills at that rate lets through nearly double in one minute. Here, bucket size plus one window of refill equals the limit. A test shows the textbook version going over and this one holding.
 
