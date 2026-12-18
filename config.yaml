@@ -1,0 +1,26 @@
+# Demo settings. Keys and prices below are made up; both providers are the local mock.
+redis_url: fake://        # in-process stand-in. Set REDIS_URL=redis://localhost:6379 for a real one.
+window_s: 60
+company_daily_usd: 50
+concurrency: 20           # calls in flight to providers
+max_waiting: 50           # queued beyond that get an immediate 503
+
+plans:
+  free: {requests_per_window: 20, tokens_per_window: 4000, monthly_tokens: 200000, daily_usd: 0.50}
+  pro: {requests_per_window: 300, tokens_per_window: 100000, monthly_tokens: 20000000, daily_usd: 20}
+  team: {requests_per_window: 600, tokens_per_window: 300000, monthly_tokens: 100000000, daily_usd: 40, company_cap_exempt: true}
+
+customers:
+  free-1: {key: demo-free-1, plan: free}
+  pro-1: {key: demo-pro-1, plan: pro}
+  team-1: {key: demo-team-1, plan: team}
+
+# Tried in order. Prices are dollars per million tokens.
+# For the real API: base_url https://api.anthropic.com, a real model id, that model's current
+# prices, and api_key_env: ANTHROPIC_API_KEY. Set a spend limit in the console first.
+providers:
+  - {name: primary, base_url: "http://127.0.0.1:9101", model: mock-large, price_in: 3, price_out: 15}
+  - {name: backup, base_url: "http://127.0.0.1:9102", model: mock-small, price_in: 4, price_out: 20}
+
+breaker: {window_s: 10, min_calls: 10, threshold: 0.5, cooldown_s: 5, probes_to_close: 3}
+retry: {attempts: 3, base: 0.1, cap: 2.0}
